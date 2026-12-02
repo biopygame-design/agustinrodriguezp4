@@ -1,0 +1,171 @@
+
+<section class="roles-container">
+
+  <header class="roles-header">
+    <div>
+      <h1>Administración de roles</h1>
+      <p>Gestioná los roles y permisos de los usuarios.</p>
+    </div>
+  </header>
+
+  @if (mensaje()) {
+    <p class="mensaje">{{ mensaje() }}</p>
+  }
+
+  <!-- CREAR ROL -->
+  <section class="crear-rol">
+    <h2>Crear nuevo rol</h2>
+
+    <div class="campo">
+      <label for="nombreRol">Nombre del rol</label>
+      <input
+        id="nombreRol"
+        type="text"
+        placeholder="Ejemplo: supervisor"
+        [value]="nombreNuevoRol()"
+        (input)="actualizarNombre($any($event.target).value)"
+      >
+    </div>
+
+    <div class="campo">
+      <label for="descripcionRol">Descripción</label>
+      <textarea
+        id="descripcionRol"
+        placeholder="Descripción de las funciones del rol"
+        [value]="descripcionNuevoRol()"
+        (input)="actualizarDescripcion($any($event.target).value)"
+      ></textarea>
+    </div>
+
+    <h3>Seleccionar permisos</h3>
+
+    <div class="permisos-lista">
+      @for (permiso of permisos(); track permiso.clave) {
+        <label class="permiso-item">
+          <input
+            type="checkbox"
+            [checked]="permisosSeleccionados().includes(permiso.clave)"
+            (change)="alternarPermiso(
+              permiso.clave,
+              $any($event.target).checked
+            )"
+          >
+          <span>
+            <strong>{{ permiso.clave }}</strong>
+            <small>{{ permiso.descripcion }}</small>
+          </span>
+        </label>
+      }
+    </div>
+
+    <button
+      type="button"
+      (click)="crearRol()"
+      [disabled]="guardando()"
+    >
+      {{ guardando() ? 'Creando...' : 'Crear rol' }}
+    </button>
+  </section>
+
+  <!-- ASIGNAR ROL A USUARIO -->
+  <section class="asignar-rol">
+    <h2>Asignar roles a usuarios</h2>
+    <p>Seleccioná un usuario y elegí el rol que querés asignarle.</p>
+
+    @if (mensajeAsignacion()) {
+      <p class="mensaje">{{ mensajeAsignacion() }}</p>
+    }
+
+    <div class="campo">
+      <label for="usuarioSeleccionado">Seleccionar usuario</label>
+
+      <select
+        id="usuarioSeleccionado"
+        [value]="usuarioSeleccionado()"
+        (change)="actualizarUsuario($any($event.target).value)"
+      >
+        <option value="">Elegir usuario...</option>
+
+        @for (usuario of usuarios(); track usuario.id) {
+          <option [value]="usuario.id">
+            {{ usuario.nombre }} {{ usuario.apellido }} — {{ usuario.correo }}
+          </option>
+        }
+      </select>
+    </div>
+
+    @if (usuarioSeleccionado()) {
+      <div class="campo">
+        <label for="rolSeleccionado">Seleccionar nuevo rol</label>
+
+        <select
+          id="rolSeleccionado"
+          [value]="rolSeleccionado()"
+          (change)="actualizarRol($any($event.target).value)"
+        >
+          <option value="">Elegir rol...</option>
+
+          @for (rol of roles(); track rol.nombre) {
+            <option [value]="rol.nombre">
+              {{ rol.nombre }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <button
+        type="button"
+        (click)="asignarRol()"
+        [disabled]="asignando() || !rolSeleccionado()"
+      >
+        {{ asignando() ? 'Asignando...' : 'Asignar rol' }}
+      </button>
+    }
+
+    @if (usuarios().length === 0) {
+      <p>No hay usuarios para mostrar o todavía no se pudieron cargar.</p>
+    }
+  </section>
+
+  <!-- ROLES EXISTENTES -->
+  <section class="roles-existentes">
+    <h2>Roles existentes</h2>
+
+    @if (cargando()) {
+      <p>Cargando roles...</p>
+    } @else if (error()) {
+      <p class="error">{{ error() }}</p>
+      <button (click)="cargarDatos()">Reintentar</button>
+    } @else {
+      <div class="roles-grid">
+        @for (rol of roles(); track rol.nombre) {
+          <article class="rol-card">
+            <div class="rol-titulo">
+              <h3>{{ rol.nombre }}</h3>
+
+              <span>
+                {{ rol.es_sistema ? 'Sistema' : 'Personalizado' }}
+              </span>
+            </div>
+
+            <p>{{ rol.descripcion }}</p>
+
+            <h4>Permisos asignados</h4>
+
+            <ul>
+              @for (
+                clave of permisosPorRol()[rol.nombre] ?? [];
+                track clave
+              ) {
+                <li>{{ clave }}</li>
+              } @empty {
+                <li>Sin permisos asignados</li>
+              }
+            </ul>
+          </article>
+        }
+      </div>
+    }
+  </section>
+
+</section>

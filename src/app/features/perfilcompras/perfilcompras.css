@@ -1,0 +1,146 @@
+
+.perfil-container {
+  max-width: 1000px;
+  margin: 40px auto;
+  padding: 30px;
+  color: #f1f5f9;
+  background: #111827;
+  border-radius: 18px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+}
+
+.perfil-container h2 {
+  text-align: center;
+  font-size: 30px;
+  font-weight: 800;
+  color: #facc15;
+  margin-bottom: 30px;
+}
+
+.perfil-container h3 {
+  color: #60a5fa;
+  font-size: 23px;
+  font-weight: 700;
+  margin: 25px 0 18px;
+}
+
+.card-datos {
+  background: #1e293b;
+  padding: 22px;
+  border-radius: 14px;
+  border-left: 5px solid #3b82f6;
+}
+
+.card-datos p {
+  margin: 12px 0;
+  font-size: 16px;
+}
+
+.credito-texto {
+  color: #4ade80;
+  font-size: 18px !important;
+  font-weight: 600;
+}
+
+.perfil-container hr {
+  border: none;
+  height: 1px;
+  background: #334155;
+  margin: 30px 0;
+}
+
+.lista-entradas,
+.listas-espera {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.entrada-card,
+.lista-espera-card {
+  background: #1e293b;
+  padding: 22px;
+  border-radius: 14px;
+  border: 1px solid #334155;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.entrada-card:hover,
+.lista-espera-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.entrada-card p,
+.lista-espera-card p {
+  margin: 11px 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.text-blue-400 {
+  color: #60a5fa;
+}
+
+.text-lg {
+  font-size: 19px;
+}
+
+.font-bold {
+  font-weight: 700;
+}
+
+.btn-cancelar {
+  width: 100%;
+  margin-top: 15px;
+  padding: 12px 16px;
+  background: #dc2626;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.btn-cancelar:hover {
+  background: #b91c1c;
+  transform: translateY(-2px);
+}
+
+.sin-entradas {
+  grid-column: 1 / -1;
+  padding: 22px;
+  text-align: center;
+  color: #cbd5e1;
+  background: #1e293b;
+  border: 1px dashed #64748b;
+  border-radius: 12px;
+}
+
+@media (max-width: 600px) {
+  .perfil-container {
+    margin: 20px 12px;
+    padding: 18px;
+  }
+
+  .perfil-container h2 {
+    font-size: 23px;
+  }
+
+  .perfil-container h3 {
+    font-size: 20px;
+  }
+
+  .lista-entradas,
+  .listas-espera {
+    grid-template-columns: 1fr;
+  }
+
+  .card-datos,
+  .entrada-card,
+  .lista-espera-card {
+    padding: 17px;
+  }
+}

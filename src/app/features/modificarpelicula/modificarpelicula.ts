@@ -127,4 +127,4 @@ export class Modificarpelicula {
       alert('❌ Error al actualizar la película. Intenta nuevamente.');
     }
   }
-}
+} 

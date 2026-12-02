@@ -1,0 +1,293 @@
+
+.roles-container {
+  max-width: 1200px;
+  margin: 40px auto;
+  padding: 30px;
+  color: #e2e8f0;
+  background: #0f172a;
+  border-radius: 18px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+}
+
+/* ENCABEZADO */
+.roles-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 25px;
+  margin-bottom: 30px;
+  border-bottom: 1px solid #334155;
+}
+
+.roles-header h1 {
+  margin: 0 0 10px;
+  color: #facc15;
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.roles-header p {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 16px;
+}
+
+/* SECCIONES */
+.crear-rol,
+.asignar-rol,
+.roles-existentes {
+  margin-bottom: 30px;
+  padding: 25px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 14px;
+}
+
+.roles-container h2 {
+  margin-bottom: 20px;
+  color: #60a5fa;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.roles-container h3 {
+  color: #f8fafc;
+  font-size: 18px;
+  margin-bottom: 15px;
+}
+
+.roles-container h4 {
+  margin-top: 20px;
+  color: #93c5fd;
+  font-size: 16px;
+}
+
+/* CAMPOS */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.campo label {
+  color: #cbd5e1;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.campo input,
+.campo textarea,
+.campo select {
+  width: 100%;
+  padding: 13px 15px;
+  color: #f8fafc;
+  background: #0f172a;
+  border: 1px solid #475569;
+  border-radius: 9px;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.campo input:focus,
+.campo textarea:focus,
+.campo select:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.campo textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.campo select option {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+/* PERMISOS */
+.permisos-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+  margin: 20px 0 25px;
+}
+
+.permiso-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.permiso-item:hover {
+  background: #172554;
+  border-color: #3b82f6;
+}
+
+.permiso-item input {
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+
+.permiso-item span {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.permiso-item strong {
+  color: #93c5fd;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.permiso-item small {
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* BOTONES */
+.roles-container button {
+  padding: 12px 22px;
+  color: white;
+  background: #2563eb;
+  border: none;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.roles-container button:hover:not(:disabled) {
+  background: #1d4ed8;
+  transform: translateY(-2px);
+}
+
+.roles-container button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ROLES EXISTENTES */
+.roles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.rol-card {
+  padding: 22px;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 13px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.rol-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.rol-titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.rol-titulo h3 {
+  margin: 0;
+  color: #facc15;
+  overflow-wrap: anywhere;
+}
+
+.rol-titulo span {
+  padding: 5px 10px;
+  color: #bfdbfe;
+  background: #1e3a8a;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.rol-card > p {
+  margin: 15px 0;
+  color: #94a3b8;
+  line-height: 1.5;
+}
+
+.rol-card ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 20px;
+  color: #cbd5e1;
+}
+
+.rol-card li {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* MENSAJES */
+.mensaje {
+  padding: 13px 16px;
+  margin: 15px 0;
+  color: #bbf7d0;
+  background: #14532d;
+  border: 1px solid #166534;
+  border-radius: 9px;
+}
+
+.error {
+  padding: 13px 16px;
+  color: #fecaca;
+  background: #7f1d1d;
+  border-radius: 9px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 650px) {
+  .roles-container {
+    margin: 15px 10px;
+    padding: 17px;
+  }
+
+  .roles-header h1 {
+    font-size: 24px;
+  }
+
+  .roles-container h2 {
+    font-size: 20px;
+  }
+
+  .crear-rol,
+  .asignar-rol,
+  .roles-existentes {
+    padding: 17px;
+  }
+
+  .permisos-lista,
+  .roles-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .roles-container button {
+    width: 100%;
+  }
+}

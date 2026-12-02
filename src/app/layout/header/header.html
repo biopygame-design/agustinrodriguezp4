@@ -1,47 +1,134 @@
+
 <header class="navbar">
   <div class="brand">
     <h1>🎬 bienvenidos al cine!</h1>
   </div>
 
-  <!-- Navegación declarativa con routerLink -->
   <nav class="nav-links">
+
+    <!-- Opciones públicas -->
     <a routerLink="/inicio" routerLinkActive="active">🏠 Inicio</a>
     <a routerLink="/about" routerLinkActive="active">ℹ️ Acerca de</a>
-    <a routerLink="/candys" routerLinkActive="active">🍭 candy shop</a>
-    
-    <!-- Enlaces que solo se ven si NO hay usuario logueado -->
+    <a routerLink="/candys" routerLinkActive="active">🍭 Candy Shop</a>
+    <a routerLink="/promos" routerLinkActive="active">Promociones</a>
+    <a routerLink="/preventa" routerLinkActive="active">🚀 Preventas</a>
+
+    <!-- Usuarios no autenticados -->
     @if (!authService.currentUserData()) {
-      <a routerLink="/registrarse" routerLinkActive="active">registrarse</a>
-      <a routerLink="/iniciar" routerLinkActive="active">iniciar-sesion</a>
+      <a routerLink="/registrarse" routerLinkActive="active">
+        Registrarse
+      </a>
+
+      <a routerLink="/iniciar" routerLinkActive="active">
+        Iniciar sesión
+      </a>
     }
 
-    
-    <a *appRole="'admin'" routerLink="/crearfuncion" routerLinkActive="active">crearfuncion</a>
-
-   
-    <a *appRole="'empleado'" routerLink="/validar" routerLinkActive="active">validar entrada</a>
-
-    <a routerLink="/preventa" routerLinkActive="active">peliculas_preventas></a>
-    <a routerLink="/carrito" routerLinkActive="active">carrito></a>
-    <a routerLink="/modificarpelicula" routerLinkActive="active">modificarpelicula></a>
-
-    
-    <a *appRole="'admin'" routerLink="/crear-promos" routerLinkActive="active">crear-promos></a>
-
-    <a routerLink="/promos" routerLinkActive="active">promos></a>
-    <a routerLink="/usuario" routerLinkActive="active">usuario></a>
-
-    <a *appRole="'admin'" routerLink="/adminlogs" routerLinkActive="active">admin-logs></a>
-    <a *appRole="'admin'" routerLink="/crearcandy" routerLinkActive="active">crear-candy></a>
-    <a *appRole="'admin'" routerLink="adminestadisticas" routerLinkActive="active">estadisticas></a>
-
-    <button *appRole="'admin'" routerLink="/agregar" class="btn-admin">
-      ➕ Agregar Nueva Película
-    </button>
-    
-    <!-- Botón de Cerrar Sesión que solo se ve si SÍ hay usuario logueado -->
+    <!-- Usuarios autenticados -->
     @if (authService.currentUserData()) {
-      <a href="#" (click)="logout(); $event.preventDefault()">🚪 Cerrar Sesión</a>
+
+      <a routerLink="/proponer-pelicula" routerLinkActive="active">
+        🎬 Proponer película
+      </a>
+
+      <a routerLink="/carrito" routerLinkActive="active">
+        Carrito
+      </a>
+
+      <a routerLink="/usuario" routerLinkActive="active">
+        Usuario
+      </a>
+
+      <a href="#" (click)="logout(); $event.preventDefault()">
+        🚪 Cerrar Sesión
+      </a>
     }
+
+    <!-- Administración de propuestas -->
+    <a
+      *appPermiso="'roles.gestionar'"
+      routerLink="/admin/propuestas"
+      routerLinkActive="active">
+      📋 Administrar propuestas
+    </a>
+
+    <!-- Funciones -->
+    <a
+      *appPermiso="'funciones.ver'"
+      routerLink="/validar"
+      routerLinkActive="active">
+      Validar entrada
+    </a>
+
+    <a
+      *appPermiso="'funciones.cancelar'"
+      routerLink="/crearfuncion"
+      routerLinkActive="active">
+      Crear función
+    </a>
+
+    <!-- Películas -->
+    <a
+      *appPermiso="'peliculas.crear'"
+      routerLink="/agregar"
+      routerLinkActive="active"
+      class="btn-admin">
+      ➕ Agregar nueva película
+    </a>
+
+    <a
+      *appPermiso="'peliculas.editar'"
+      routerLink="/modificarpelicula"
+      routerLinkActive="active">
+      Modificar película
+    </a>
+
+    <!-- Candy -->
+    <a
+      *appPermiso="'candys.crear'"
+      routerLink="/crearcandy"
+      routerLinkActive="active">
+      Crear Candy
+    </a>
+
+    <!-- Promociones -->
+    <a
+      *appPermiso="'roles.gestionar'"
+      routerLink="/crear-promos"
+      routerLinkActive="active">
+      Crear promociones
+    </a>
+
+    <!-- Usuarios y roles -->
+    <a
+      *appPermiso="'usuarios.ver'"
+      routerLink="/administar-usuarios"
+      routerLinkActive="active">
+      Administrar usuarios
+    </a>
+
+    <a
+      *appPermiso="'roles.gestionar'"
+      routerLink="/administar-usuarios"
+      routerLinkActive="active">
+      Administrar roles
+    </a>
+
+    <!-- Estadísticas -->
+    <a
+      *appPermiso="'reportes.ver'"
+      routerLink="/adminestadisticas"
+      routerLinkActive="active">
+      Estadísticas
+    </a>
+
+    <!-- Logs -->
+    <a
+      *appPermiso="'roles.gestionar'"
+      routerLink="/adminlogs"
+      routerLinkActive="active">
+      Admin logs
+    </a>
+
   </nav>
 </header>

@@ -18,10 +18,24 @@ export class PeliculasPreventa {
   private cartService = inject(ServicioCarrito);
 
   // Filtramos todas las películas que están en preventa
-  listapreventas = computed(() => {
-    const todas = this.moviesService.peliculas();
-    return todas.filter(p => p.es_preventa === true);
+ listapreventas = computed(() => {
+  const todas = this.moviesService.peliculas();
+
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+
+  return todas.filter(p => {
+    const fechaEstreno = p.fecha_reestreno || p.fecha_estreno;
+
+    if (p.es_preventa !== true || !fechaEstreno) {
+      return false;
+    }
+
+    const fecha = new Date(fechaEstreno + 'T00:00:00');
+
+    return fecha > hoy;
   });
+});
   agregarPreventaAlCarrito(pelicula: any) {
     // Usamos el precio de preventa si existe, sino el precio normal
     const precioFinal = pelicula.precio_preventa ?? pelicula.precio;

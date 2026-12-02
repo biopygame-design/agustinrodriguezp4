@@ -120,26 +120,58 @@ export class Candyservice {
       return false;
     }
   }
-  async registrarVentaCandy(nombreProducto: string, cantidad: number = 1, usuarioId?: string): Promise<boolean> {
-    try {
-      const { error } = await this.supabaseClient
-        .from('detalle_ventas_candy')
-        .insert([{
-          nombre_producto: nombreProducto,
-          cantidad: cantidad,
-          usuario_id: usuarioId || null
-        }]);
+  async registrarVentaCandy(
+  nombreProducto: string,
+  cantidad: number = 1,
+  usuarioId?: string,
+  precioUnitario: number = 0,
+  funcionId?: number,
+  entradaId?: number
+): Promise<boolean> {
+  try {
+    const { error } = await this.supabaseClient
+      .from('detalle_ventas_candy')
+      .insert([{
+        nombre_producto: nombreProducto,
+        cantidad,
+        usuario_id: usuarioId || null,
+        precio_unitario: precioUnitario,
+        total: precioUnitario * cantidad,
+        funcion_id: funcionId ?? null,
+        entrada_id: entradaId ?? null
+      }]);
 
-      if (error) {
-        console.error('❌ Error al registrar venta del candy:', error.message);
-        return false;
-      }
-
-      console.log(`✅ Venta registrada: ${cantidad}x ${nombreProducto}`);
-      return true;
-    } catch (err) {
-      console.error('❌ Error inesperado al registrar la venta:', err);
+    if (error) {
+      console.error('❌ Error al registrar venta del candy:', error.message);
       return false;
     }
+
+    console.log(`✅ Venta registrada: ${cantidad}x ${nombreProducto}`);
+    return true;
+  } catch (err) {
+    console.error('❌ Error inesperado al registrar la venta:', err);
+    return false;
   }
+}
+async asociarVentasConEntrada(
+  usuarioId: string,
+  entradaId: number,
+  funcionId: number
+): Promise<boolean> {
+  const { error } = await this.supabaseClient
+    .from('detalle_ventas_candy')
+    .update({
+      entrada_id: entradaId,
+      funcion_id: funcionId
+    })
+    .eq('usuario_id', usuarioId)
+    .is('entrada_id', null);
+
+  if (error) {
+    console.error('Error al asociar candy con entrada:', error.message);
+    return false;
+  }
+
+  return true;
+}
 }

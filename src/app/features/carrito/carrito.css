@@ -1,0 +1,292 @@
+
+.cart-container {
+  max-width: 1000px;
+  width: calc(100% - 32px);
+  margin: 35px auto;
+  padding: 25px;
+  box-sizing: border-box;
+  color: #f1f5f9;
+}
+
+.cart-container h2 {
+  color: #facc15;
+  text-align: center;
+  font-size: 28px;
+  margin-bottom: 30px;
+}
+
+/* Carrito vacío */
+.empty-cart {
+  background: #172554;
+  border: 1px solid #334e80;
+  border-radius: 12px;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.empty-cart p {
+  color: #cbd5e1;
+  font-size: 18px;
+  margin-bottom: 20px;
+}
+
+.empty-cart a {
+  display: inline-block;
+  padding: 11px 20px;
+  background: #2563eb;
+  color: white;
+  text-decoration: none;
+  border-radius: 7px;
+  font-weight: bold;
+  transition: background 0.2s;
+}
+
+.empty-cart a:hover {
+  background: #1d4ed8;
+}
+
+/* Lista de productos */
+.cart-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.cart-item-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  background: #172554;
+  border: 1px solid #334e80;
+  border-radius: 12px;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.cart-item-card:hover {
+  transform: translateY(-2px);
+  border-color: #3b82f6;
+}
+
+.item-info {
+  flex: 1;
+}
+
+.item-info h3 {
+  color: #facc15;
+  margin: 0 0 10px;
+  font-size: 19px;
+}
+
+.item-info p {
+  color: #cbd5e1;
+  margin: 7px 0;
+}
+
+.item-info .tipo {
+  display: inline-block;
+  padding: 4px 9px;
+  background: #1e40af;
+  color: #dbeafe;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.precio {
+  display: block;
+  margin-top: 12px;
+  color: #4ade80;
+  font-weight: bold;
+  font-size: 17px;
+}
+
+/* Acciones */
+.item-actions {
+  display: flex;
+  align-items: center;
+}
+
+.btn-delete {
+  padding: 10px 14px;
+  background: #dc2626;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background 0.2s;
+}
+
+.btn-delete:hover {
+  background: #b91c1c;
+}
+
+/* Resumen */
+.cart-summary {
+  max-width: 550px;
+  margin: 30px 0 0 auto;
+  padding: 25px;
+  background: #172554;
+  border: 1px solid #334e80;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+}
+
+.cart-summary h3 {
+  color: #facc15;
+  text-align: center;
+  margin: 0 0 20px;
+  font-size: 22px;
+}
+
+.cart-summary > p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #cbd5e1;
+  margin: 13px 0;
+}
+
+.cart-summary strong {
+  color: #f8fafc;
+}
+
+.cart-summary hr {
+  border: none;
+  border-top: 1px solid #475569;
+  margin: 20px 0;
+}
+
+.cart-summary .total-price {
+  color: #4ade80;
+  font-size: 21px;
+  font-weight: bold;
+}
+
+.cart-summary .total-price strong {
+  color: #4ade80;
+  font-size: 24px;
+}
+
+/* Promociones */
+.alert-success {
+  padding: 13px;
+  margin: 15px 0;
+  background: #14532d;
+  color: #bbf7d0;
+  border: 1px solid #166534;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.alert-success .btn {
+  padding: 6px 10px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.alert-success .btn-danger {
+  background: #dc2626;
+  color: white;
+}
+
+.alert-success .btn-danger:hover {
+  background: #b91c1c;
+}
+
+/* Crédito disponible */
+.card-credito {
+  background: #0f172a !important;
+  border: 1px solid #475569 !important;
+  border-radius: 8px !important;
+}
+
+.card-credito label {
+  color: #e2e8f0 !important;
+  cursor: pointer;
+}
+
+.card-credito input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #22c55e;
+  cursor: pointer;
+}
+
+.card-credito strong {
+  color: #4ade80;
+}
+
+.card-credito p {
+  color: #4ade80 !important;
+}
+
+/* Botones finales */
+.btn-checkout,
+.btn-clear {
+  width: 100%;
+  padding: 13px;
+  margin-top: 12px;
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.btn-checkout {
+  background: #16a34a;
+}
+
+.btn-checkout:hover {
+  background: #15803d;
+  transform: translateY(-2px);
+}
+
+.btn-clear {
+  background: #475569;
+}
+
+.btn-clear:hover {
+  background: #334155;
+  transform: translateY(-2px);
+}
+
+/* Adaptación para celulares */
+@media (max-width: 600px) {
+  .cart-container {
+    padding: 15px;
+    margin: 20px auto;
+  }
+
+  .cart-container h2 {
+    font-size: 23px;
+  }
+
+  .cart-item-card {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+  }
+
+  .item-actions {
+    width: 100%;
+  }
+
+  .btn-delete {
+    width: 100%;
+  }
+
+  .cart-summary {
+    padding: 18px;
+  }
+
+  .cart-summary .total-price {
+    font-size: 18px;
+  }
+}

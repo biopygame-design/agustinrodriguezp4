@@ -1,11 +1,17 @@
 <div class="container-butacas">
   <h2>Selecciona tus Butacas</h2>
   
-  <div class="info-funcion">
-    <p><strong>Formato:</strong> {{ formatoSeleccionado }} | <strong>Horario:</strong> {{ horarioSeleccionado }}</p>
-    <p><strong>Precios:</strong> General ${{ precioUnitario() | number:'1.2-2' }} | VIP (Filas R, S, T) ${{ (precioUnitario() * 1.5) | number:'1.2-2' }}</p>
-  </div>
+ <div class="info-funcion">
+  <p><strong>Formato:</strong> {{ formatoSeleccionado }} | <strong>Horario:</strong> {{ horarioSeleccionado }}</p>
+  <p><strong>Precios:</strong> General ${{ precioUnitario() | number:'1.2-2' }} | <strong>VIP (Filas R, S, T)</strong> ${{ (precioUnitario() + 2500) | number:'1.2-2' }}</p>
+</div>
 
+@if (esPreventaActiva()) {
+  <div class="aviso-preventa">
+    🎟️ ¡Esta película está en PREVENTA!
+    Aprovechá el precio especial.
+  </div>
+}
   <!-- Leyenda de colores -->
   <div class="leyenda-butacas">
     <span class="item-leyenda"><span class="bullet libre"></span> Libre</span>

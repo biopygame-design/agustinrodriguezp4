@@ -30,13 +30,29 @@ export class Home {
   peliculasfiltradas = computed(() => {
     const termino = this.filtrobusqueda().toLowerCase().trim();
     const genero = this.generoSeleccionado();
-    let lista = this.movieservicie.peliculas().filter(p => !p.es_preventa);
+    const hoy = new Date();
+hoy.setHours(0, 0, 0, 0);
+
+let lista = this.movieservicie.peliculas().filter(p => {
+  const fechaEstreno = p.fecha_reestreno || p.fecha_estreno;
+
+  if (!p.es_preventa || !fechaEstreno) {
+    return true;
+  }
+
+  const fecha = new Date(fechaEstreno + 'T00:00:00');
+
+  return fecha <= hoy;
+});
 
     // 1. Filtrar por género si no es 'todos'
     if (genero !== 'todos') {
-      lista = lista.filter(pelicula => 
-        (pelicula.genero ?? '').toLowerCase() === genero.toLowerCase()
-      );
+      const normalizar = (texto: string) =>
+  texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+lista = lista.filter(pelicula =>
+  normalizar(pelicula.genero ?? '') === normalizar(genero)
+);
     }
 
     // 2. Filtrar por término de búsqueda (si el usuario escribió algo)

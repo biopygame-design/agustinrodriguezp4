@@ -6,5 +6,5 @@ export interface Butacamodelo {
   estado: string;
   tipo?: 'normal' | 'vip' | 'discapacitado'; // 👈 Añadido
   bloque?: string;                           // 👈 Añadido
-  usuario_id?: string;
+  usuario_id?: string | null;
 }

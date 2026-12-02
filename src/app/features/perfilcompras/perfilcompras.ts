@@ -1,3 +1,4 @@
+
 import { Component, inject, signal } from '@angular/core';
 import { EntradaSupabaseModelo } from '../../core/models/entrada-modelo/entrada-modelo';
 import { SupabaseService } from '../../core/service/supabaseservicie/supabaseservice';
@@ -12,12 +13,14 @@ import { ButacasService } from '../../service/butacas-service/butacas-service';
   templateUrl: './perfilcompras.html',
 })
 export class Perfilcompras {
+  listasEspera = signal<any[]>([]);
   authService = inject(AuthService);
   supabaseService = inject(SupabaseService);
-  butacasservice = inject(ButacasService)
+  butacasservice = inject(ButacasService);
 
   usuario = this.authService.currentUserData;
   entradas = signal<EntradaSupabaseModelo[]>([]);
+
   getNombrePelicula(entrada: any): string {
     return entrada.funciones?.peliculas?.nombre || 'Película desconocida';
   }
@@ -27,14 +30,18 @@ export class Perfilcompras {
   }
 
   private async cargarDatosUsuarioYEntradas() {
-    const user = this.authService.currentUser();
-    if (user) {
-      await this.cargarEntradas(user.id);
-    }
-  }
+  const user = this.authService.currentUser();
 
- async cargarEntradas(userId: string) {
-    // 1. Traemos las entradas del usuario de forma simple
+  if (user) {
+    await Promise.all([
+      this.cargarEntradas(user.id),
+      this.cargarListasEspera(user.id),
+    ]);
+  }
+}
+
+  async cargarEntradas(userId: string) {
+    // 1. Obtener las entradas del usuario
     const { data: entradasData, error } = await this.supabaseService.client
       .from('entradas')
       .select('*')
@@ -46,14 +53,13 @@ export class Perfilcompras {
       return;
     }
 
-    // 2. Enriquecemos cada entrada buscando su función y película de forma segura
+    // 2. Obtener los datos de las funciones y películas
     const entradasEnriquecidas = await Promise.all(
       entradasData.map(async (entrada) => {
         let nombrePelicula = 'Película desconocida';
         let funcionData = null;
 
         if (entrada.funcion_id) {
-          // Buscamos la función correspondiente
           const { data: funcion } = await this.supabaseService.client
             .from('funciones')
             .select('*')
@@ -62,12 +68,11 @@ export class Perfilcompras {
 
           if (funcion) {
             funcionData = funcion;
-            // Buscamos la película usando el ID de la película de la función
-            // (Asegurate de que el campo en 'funciones' que apunta a la película se llame 'pelicula_id' o ajustalo si tiene otro nombre)
+
             const { data: peli } = await this.supabaseService.client
               .from('peliculas')
               .select('nombre')
-              .eq('id', funcion.pelicula_id) 
+              .eq('id', funcion.pelicula_id)
               .single();
 
             if (peli) {
@@ -76,13 +81,12 @@ export class Perfilcompras {
           }
         }
 
-        // Retornamos la entrada con la estructura que espera tu HTML y tu función auxiliar
         return {
           ...entrada,
           funciones: {
             ...funcionData,
-            peliculas: { nombre: nombrePelicula }
-          }
+            peliculas: { nombre: nombrePelicula },
+          },
         };
       })
     );
@@ -90,72 +94,137 @@ export class Perfilcompras {
     this.entradas.set(entradasEnriquecidas);
   }
 
-  async cancelarEntrada(entrada: any) {
-    // 1. Validar que la entrada no esté usada o ya cancelada
-    if (entrada.estado === 'usada' || entrada.estado === 'cancelada') {
-      alert('❌ Esta entrada ya no se puede cancelar.');
-      return;
-    }
+  
+async cancelarEntrada(entrada: any) {
+  // 1. Validar el estado de la entrada
+  if (entrada.estado === 'usada' || entrada.estado === 'cancelada') {
+    alert('❌ Esta entrada ya no se puede cancelar.');
+    return;
+  }
 
-    // 2. Consultar el horario de la función
-    const { data: funcionData, error: funcionError } = await this.supabaseService.client
-      .from('funciones')
-      .select('*')
-      .eq('id', entrada.funcion_id)
-      .single();
+  // 2. Confirmar la cancelación
+  const confirmar = confirm(
+    '¿Estás seguro de que querés cancelar esta entrada?'
+  );
 
-    if (funcionError || !funcionData) {
-      console.error('Error al buscar la función:', funcionError?.message);
-      alert('❌ No se pudo verificar el horario de la función.');
-      return;
-    }
+  if (!confirmar) return;
 
-    const fechaHoraFuncionStr = `${funcionData.fecha} ${funcionData.horario}`;
-    const fechaFuncion = new Date(fechaHoraFuncionStr).getTime();
-    const ahora = new Date().getTime();
-    const diferenciaHoras = (fechaFuncion - ahora) / (1000 * 60 * 60);
-
-    // 3. Validar la regla de las 2 horas de anticipación
-    if (diferenciaHoras < 2) {
-      alert('❌ No se puede cancelar. Las cancelaciones deben hacerse con al menos 2 horas de anticipación a la función.');
-      return;
-    }
-
-    // 4. Liberar las butacas en la base de datos (si la entrada tiene guardados los IDs de butacas)
-    if (entrada.ids_butacas && entrada.ids_butacas.length > 0) {
-      const liberadasExito = await this.butacasservice.liberarButacas(entrada.ids_butacas);
-      if (!liberadasExito) {
-        alert('⚠️ Advertencia: No se pudieron liberar las butacas en el mapa, pero se continuará con la cancelación.');
+  try {
+    // 3. Ejecutar la cancelación atómica en Supabase
+    const { data, error } = await this.supabaseService.client.rpc(
+      'cancelar_entrada',
+      {
+        p_entrada_id: entrada.id
       }
-    }
-
-    // 5. Acreditamos el dinero como crédito a favor del usuario
-    await this.authService.sumarCredito(entrada.total);
-
-    // 6. Actualizar el estado de la entrada a 'cancelada' en la base de datos
-    const { error: updateError } = await this.supabaseService.client
-      .from('entradas')
-      .update({ estado: 'cancelada' })
-      .eq('id', entrada.id);
-
-    if (updateError) {
-      alert('❌ Error al actualizar el estado en la base de datos.');
-      return;
-    }
-
-    // 7. Opcional: Registrar la acción en los logs de actividad
-    await this.authService.registrarLog(
-      'Devolución de entrada', 
-      `Se canceló la reserva #${entrada.id} y se acreditaron $${entrada.total}.`
     );
 
-    // 8. Actualizamos el estado localmente para que la interfaz reaccione al instante
+    if (error) {
+      throw error;
+    }
+
+    if (!data?.exito) {
+      alert(data?.mensaje || 'No se pudo cancelar la entrada.');
+      return;
+    }
+
+    // 4. Registrar la acción en los logs
+    try {
+      await this.authService.registrarLog(
+        'Devolución de entrada',
+        `Se canceló la reserva #${entrada.id} y se acreditaron $${data.credito_devuelto}.`
+      );
+    } catch (error) {
+      console.error('Error al registrar el log:', error);
+    }
+
+    // 5. Actualizar la interfaz
     entrada.estado = 'cancelada';
 
-    alert(`¡Reserva cancelada con éxito! Se liberaron las butacas y se acreditaron $${entrada.total} en tu cuenta como crédito.`);
-    
-    // 9. Recargamos el listado de entradas del usuario
+    alert(
+      `¡Reserva cancelada con éxito! Se liberaron las butacas y se acreditaron $${data.credito_devuelto} en tu cuenta como crédito.`
+    );
+
     const user = this.authService.currentUser();
-    if (user) await this.cargarEntradas(user.id);
+
+    if (user) {
+      await this.cargarEntradas(user.id);
+    }
+
+  } catch (error: any) {
+    console.error('Error al cancelar la entrada:', error);
+
+    alert(
+      error?.message ||
+      'Ocurrió un error al cancelar la entrada.'
+    );
   }
+}
+
+  async cargarListasEspera(userId: string) {
+  const { data, error } = await this.supabaseService.client
+    .from('lista_espera')
+    .select('*')
+    .eq('usuario_id', userId)
+    .in('estado', ['esperando', 'notificado'])
+    .order('fecha_inscripcion', { ascending: true });
+
+  if (error) {
+    console.error('Error al cargar listas de espera:', error);
+    this.listasEspera.set([]);
+    return;
+  }
+
+  const listasEnriquecidas = await Promise.all(
+    (data ?? []).map(async (inscripcion) => {
+      const { data: funcion, error: errorFuncion } =
+        await this.supabaseService.client
+          .from('funciones')
+          .select('*')
+          .eq('id', inscripcion.funcion_id)
+          .maybeSingle();
+
+      let nombrePelicula = 'Película desconocida';
+
+      if (funcion) {
+        const { data: pelicula } = await this.supabaseService.client
+          .from('peliculas')
+          .select('nombre')
+          .eq('id', funcion.pelicula_id)
+          .maybeSingle();
+
+        nombrePelicula = pelicula?.nombre ?? nombrePelicula;
+      }
+
+      if (errorFuncion) {
+        console.error('Error al consultar función:', errorFuncion);
+      }
+
+      let posicion: number | null = null;
+
+if (inscripcion.estado === 'esperando') {
+  const { data: resultado, error: errorPosicion } =
+    await this.supabaseService.client.rpc(
+      'obtener_posicion_lista_espera',
+      { p_inscripcion_id: inscripcion.id }
+    );
+
+  if (errorPosicion) {
+    console.error('Error al calcular posición:', errorPosicion);
+  } else {
+    posicion = resultado;
+  }
+}
+
+      return {
+        ...inscripcion,
+        pelicula: nombrePelicula,
+        fecha: funcion?.fecha ?? 'Sin fecha',
+        horario: funcion?.horario_inicio ?? 'Sin horario',
+        posicion,
+      };
+    })
+  );
+
+  this.listasEspera.set(listasEnriquecidas);
+}
 }

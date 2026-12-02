@@ -1,7 +1,8 @@
+
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ButacasService } from '../../service/butacas-service/butacas-service'; // Ajusta la ruta a tu servicio
+import { ButacasService } from '../../service/butacas-service/butacas-service';
 import { AuthService } from '../../core/service/authservice/authservice';
 
 @Component({
@@ -12,16 +13,18 @@ import { AuthService } from '../../core/service/authservice/authservice';
   styleUrls: ['./crear-funcion-component.css']
 })
 export class CrearFuncionComponent {
- private butacasService = inject(ButacasService);
+  private butacasService = inject(ButacasService);
   private cdr = inject(ChangeDetectorRef);
-  private servicioauth = inject(AuthService) // <--- 2. Inyectar el detector de cambios
+  private servicioauth = inject(AuthService);
 
   peliculaId: string | null = null;
   salaId: number = 1;
+  fecha: string = '';
   horarioInicio: string = '';
   horarioFin: string = '';
   cargando: boolean = false;
   mensajeResultado: string = '';
+  formato: string = '2D';
 
   listaPeliculas: any[] = [];
 
@@ -30,51 +33,88 @@ export class CrearFuncionComponent {
   }
 
   async cargarPeliculas() {
-    try {
-      this.listaPeliculas = await this.butacasService.obtenerPeliculas();
-    } catch (error) {
-      console.error('Error al cargar las películas:', error);
-    }
+  try {
+    this.listaPeliculas = await this.butacasService.obtenerPeliculas();
+    this.cdr.detectChanges();
+
+  } catch (error) {
+    console.error('Error al cargar las películas:', error);
+    this.cdr.detectChanges();
   }
+}
 
   async programarFuncion() {
-    if (!this.peliculaId) {
-      alert('Por favor selecciona una película.');
+  if (this.cargando) return;
+
+  if (!this.peliculaId) {
+    alert('Por favor selecciona una película.');
+    return;
+  }
+
+  if (!this.fecha || !this.horarioInicio || !this.horarioFin) {
+    alert('Por favor completa la fecha y los horarios.');
+    return;
+  }
+
+  this.cargando = true;
+  this.mensajeResultado = '';
+  this.cdr.detectChanges();
+
+  try {
+    console.log('Datos enviados:', {
+      peliculaId: this.peliculaId,
+      salaId: this.salaId,
+      fecha: this.fecha,
+      horarioInicio: this.horarioInicio,
+      horarioFin: this.horarioFin
+    });
+
+    const resultado = await this.butacasService.crearFuncionYGenerarButacas(
+      this.peliculaId,
+      Number(this.salaId),
+      this.horarioInicio,
+      this.horarioFin,
+      this.fecha,
+      this.formato
+
+    );
+
+    console.log('Resultado recibido:', resultado);
+
+    this.mensajeResultado = resultado.mensaje;
+
+    if (!resultado.exito) {
+      alert(resultado.mensaje);
       return;
     }
 
-    this.cargando = true;
-    this.mensajeResultado = '';
-    this.cdr.detectChanges(); // <--- Forzar que la UI muestre el estado "cargando" al iniciar
+    alert(resultado.mensaje);
+
+    this.fecha = '';
+    this.horarioInicio = '';
+    this.horarioFin = '';
+    this.peliculaId = null;
+
+  } catch (error: any) {
+    console.error('ERROR COMPLETO AL CREAR FUNCIÓN:', error);
+
+    this.mensajeResultado =
+      error?.message || 'Ocurrió un error inesperado.';
+
+    alert(this.mensajeResultado);
+
+  } finally {
+    this.cargando = false;
+    this.cdr.detectChanges();
 
     try {
-      const resultado = await this.butacasService.crearFuncionYGenerarButacas(
-        Number(this.peliculaId),
-        Number(this.salaId),
-        this.horarioInicio,
-        this.horarioFin
-      );
-
-      this.mensajeResultado = resultado.mensaje;
-      alert(resultado.mensaje);
-
-      if (resultado.exito) {
-        this.horarioInicio = '';
-        this.horarioFin = '';
-        this.peliculaId = null;
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      this.mensajeResultado = 'Ocurrió un error inesperado.';
-      alert('Ocurrió un error inesperado.');
-    } finally {
-      // 3. Desactivar carga y obligar a Angular a refrescar la vista del botón inmediatamente
-      this.cargando = false;
-      this.cdr.detectChanges(); 
       await this.servicioauth.registrarLog(
-    'Modificación de Película', 
-    'Se actualizó el precio de la película Batman'
-  );
+        'Creación de función',
+        'Se intentó crear una nueva función de película'
+      );
+    } catch (error) {
+      console.error('Error al registrar log:', error);
     }
+  }
   }
 }

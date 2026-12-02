@@ -4,10 +4,11 @@ import { AuthService } from '../../core/service/authservice/authservice';
 import { Router } from '@angular/router';
 import { Inject } from '@angular/core';
 import { RolDirectiva } from '../../shared/components/rol.directiva/rol.directiva';
+import { PermisoDirectiva } from '../../shared/components/permisodirectiva/permisodirectiva';
 
 
 @Component({
-  imports: [RouterLink,RouterLinkActive,RolDirectiva],
+  imports: [RouterLink,RouterLinkActive,PermisoDirectiva],
   selector: 'app-header',
   styleUrl: './header.css',
   templateUrl: './header.html',

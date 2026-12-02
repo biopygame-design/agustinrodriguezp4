@@ -1,0 +1,103 @@
+
+.crear-funcion-container {
+  max-width: 500px;
+  width: calc(100% - 32px);
+  margin: 35px auto !important;
+  padding: 30px !important;
+  box-sizing: border-box;
+  background: #172554;
+  border: 1px solid #334e80 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+  color: #f1f5f9;
+}
+
+.crear-funcion-container h2 {
+  margin: 0 0 15px;
+  color: #facc15;
+  text-align: center;
+  font-size: 25px;
+}
+
+.crear-funcion-container > p {
+  color: #cbd5e1;
+  text-align: center;
+  line-height: 1.5;
+  margin-bottom: 25px;
+}
+
+.crear-funcion-container label {
+  display: block;
+  margin-bottom: 7px;
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.crear-funcion-container input,
+.crear-funcion-container select {
+  display: block;
+  width: 100%;
+  padding: 11px !important;
+  box-sizing: border-box;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #475569;
+  border-radius: 7px;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.crear-funcion-container input:focus,
+.crear-funcion-container select:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+.crear-funcion-container input[type="date"],
+.crear-funcion-container input[type="time"] {
+  color-scheme: dark;
+}
+
+.crear-funcion-container button {
+  width: 100%;
+  margin-top: 10px;
+  padding: 13px 20px !important;
+  background: #2563eb !important;
+  color: white !important;
+  border: none !important;
+  border-radius: 8px !important;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.crear-funcion-container button:hover:not(:disabled) {
+  background: #1d4ed8 !important;
+  transform: translateY(-2px);
+}
+
+.crear-funcion-container button:disabled {
+  background: #64748b !important;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.crear-funcion-container > p:last-child {
+  margin-top: 18px;
+  color: #4ade80;
+  font-weight: bold;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .crear-funcion-container {
+    padding: 20px !important;
+    margin: 20px auto !important;
+  }
+
+  .crear-funcion-container h2 {
+    font-size: 21px;
+  }
+}

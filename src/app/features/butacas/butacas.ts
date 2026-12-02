@@ -27,6 +27,7 @@ export class Butacas {
   horarioSeleccionado: string = '20:00 hs';
   
   precioUnitario = signal<number>(4000);
+  esPreventaActiva = signal<boolean>(false);
   butacasSeleccionadasList = signal<Butacamodelo[]>([]);
   
   butacas = this.butacasService.butacas;
@@ -47,11 +48,14 @@ export class Butacas {
   });
 
   subtotal = computed(() => {
-    return this.butacasSeleccionadasList().reduce((acc, b) => {
-      const precio = b.tipo === 'vip' ? 6500 : this.precioUnitario();
-      return acc + precio;
-    }, 0);
-  });
+  return this.butacasSeleccionadasList().reduce((acc, b) => {
+    const precio = b.tipo === 'vip'
+      ? this.precioUnitario() + 2500
+      : this.precioUnitario();
+
+    return acc + precio;
+  }, 0);
+});
 
   descuento = computed(() => {
     if (this.authService.tieneDescuentoPrimeraCompra) {
@@ -65,12 +69,27 @@ export class Butacas {
   });
 
   async ngOnInit() {
-    const idParam = this.route.snapshot.paramMap.get('id');
-    if (idParam) {
-      this.funcionId = Number(idParam);
-      await this.butacasService.cargarButacas(this.funcionId);
+  const idParam = this.route.snapshot.paramMap.get('id');
+
+  if (idParam) {
+    this.funcionId = Number(idParam);
+
+    try {
+      const resultadoPrecio =
+        await this.butacasService.obtenerPrecioPorFuncion(this.funcionId);
+
+      this.precioUnitario.set(resultadoPrecio.precio);
+      this.esPreventaActiva.set(resultadoPrecio.esPreventaActiva);
+
+    } catch (error) {
+      console.error('No se pudo cargar el precio:', error);
+      alert('No se pudo obtener el precio de las entradas.');
+      return;
     }
+
+    await this.butacasService.cargarButacas(this.funcionId);
   }
+}
 
   esSeleccionada(butacaId: number): boolean {
     return this.butacasSeleccionadasList().some(b => b.id === butacaId);

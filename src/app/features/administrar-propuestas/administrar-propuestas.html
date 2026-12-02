@@ -1,0 +1,43 @@
+
+<h2>Administrar propuestas</h2>
+
+@if (cargando) {
+  <p>Cargando propuestas...</p>
+} @else if (propuestas.length === 0) {
+  <p>No hay propuestas disponibles.</p>
+} @else {
+  <p>Propuestas encontradas: {{ propuestas.length }}</p>
+
+  @for (propuesta of propuestas; track propuesta.id) {
+    <article>
+      <h3>{{ propuesta.titulo }}</h3>
+
+      <p>
+        <strong>Descripción:</strong>
+        {{ propuesta.descripcion }}
+      </p>
+
+      <p>
+        <strong>Motivo:</strong>
+        {{ propuesta.motivo }}
+      </p>
+
+      <p>
+        <strong>Estado:</strong>
+        {{ propuesta.estado }}
+      </p>
+
+      @if (propuesta.estado === 'pendiente') {
+        <button (click)="aceptar(propuesta)">
+  Aceptar
+</button>
+
+        <button (click)="rechazar(propuesta.id)">
+          Rechazar
+        </button>
+      }
+    </article>
+  }
+}
+
+<p>{{ mensaje }}</p>

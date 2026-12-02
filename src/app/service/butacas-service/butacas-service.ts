@@ -72,200 +72,286 @@ export class ButacasService {
   }
 
   async confirmarCompraYOcuparButacas(
-  idsButacas: number[], 
-  userId: string, 
-  funcionId: number, 
-  codigoReserva: string, 
-  nombresButacas: string, 
+  idsButacas: number[],
+  userId: string,
+  funcionId: number,
+  codigoReserva: string,
+  nombresButacas: string,
   totalPagar: number,
   fechaFuncion?: string
 ) {
   try {
-    // 1. Insertar el registro en la tabla 'entradas' con estado 'valida'
-    const { error: errorEntrada } = await this.supabase
-      .from('entradas')
-      .insert({
-        codigo_qr: codigoReserva,
-        usuario_id: userId,
-        funcion_id: funcionId,
-        asientos: nombresButacas,
-        total: totalPagar,
-        estado: 'valida' // Necesario para que luego el empleado pueda validarla
-      });
+    console.log('COMPRA SEGURA:', {
+  funcionId,
+  idsButacas,
+  userId
+});
+    const { data, error } = await this.supabase.rpc(
+      
+      'confirmar_compra_entradas',
+      {
+        p_funcion_id: funcionId,
+        p_ids_butacas: idsButacas,
+        p_codigo_qr: codigoReserva,
+        p_asientos: nombresButacas,
+        p_total: totalPagar
+      }
+      
+    );
+    console.log('RESPUESTA RPC:', { data, error });
 
-    if (errorEntrada) throw errorEntrada;
+    if (error) {
+      throw error;
+    }
 
-    // 2. Actualizar el estado de las butacas a ocupadas
-    const { error } = await this.supabase
-      .from('butacas')
-      .update({ 
-        estado: 'ocupada',
-        usuario_id: userId 
-      })
-      .in('id', idsButacas);
+    if (!data?.exito) {
+      throw new Error(data?.mensaje || 'No se pudo completar la compra');
+    }
 
-    if (error) throw error;
-
-    // Actualización local inmediata (optimista)
-    this.butacas.update(lista => 
-      lista.map(b => idsButacas.includes(b.id) ? { ...b, estado: 'ocupada', usuario_id: userId } : b)
+    // Actualizar las butacas en el estado local.
+    this.butacas.update(lista =>
+      lista.map(b =>
+        idsButacas.includes(b.id)
+          ? {
+              ...b,
+              estado: 'ocupada',
+              usuario_id: userId
+            }
+          : b
+      )
     );
 
-    return { exito: true };
+    return {
+      exito: true,
+      entradaId: data.entradaId
+    };
+
   } catch (error: any) {
-    console.error('Error al registrar la compra y las butacas:', error.message || error);
-    return { exito: false, mensaje: error.message };
+    console.error(
+      'Error al registrar la compra:',
+      error.message || error
+    );
+
+    return {
+      exito: false,
+      mensaje: error.message || 'Error al realizar la compra'
+    };
   }
 }
- async crearFuncionYGenerarButacas(peliculaId: number, salaId: number, horarioInicio: string, horarioFin: string) {
-    if (!horarioInicio || !horarioFin) {
-      return { exito: false, mensaje: 'Por favor completa los horarios de inicio y fin.' };
-    }
-
-    // 1. Asegurar formato estricto "HH:mm:ss" o "HH:mm"
-    // Si viene como "9:19", lo pasamos a "09:19:00" para estandarizar
-    const normalizarHora = (h: string) => {
-      let partes = h.split(':');
-      let horas = partes[0].padStart(2, '0');
-      let minutos = (partes[1] || '00').padStart(2, '0');
-      let segundos = (partes[2] || '00').padStart(2, '0');
-      return `${horas}:${minutos}:${segundos}`;
+ 
+async crearFuncionYGenerarButacas(
+  peliculaId: string,
+  salaId: number,
+  horarioInicio: string,
+  horarioFin: string,
+  fecha: string,
+  formato: string = '2D'
+) {
+  if (!fecha) {
+    return {
+      exito: false,
+      mensaje: 'Por favor selecciona la fecha de la función.'
     };
+  }
 
-    const inicioStr = normalizarHora(horarioInicio);
-    const finStr = normalizarHora(horarioFin);
-
-    // 2. Validación numérica y segura de que el fin sea mayor al inicio
-    const [hInicio, mInicio, sInicio] = inicioStr.split(':').map(Number);
-    const [hFin, mFin, sFin] = finStr.split(':').map(Number);
-
-    const totalSegundosInicio = hInicio * 3600 + mInicio * 60 + sInicio;
-    const totalSegundosFin = hFin * 3600 + mFin * 60 + sFin;
-
-    if (totalSegundosFin <= totalSegundosInicio) {
-      return { exito: false, mensaje: 'El horario de fin debe ser mayor al horario de inicio.' };
-    }
-
-    // 3. Calcular los márgenes de 30 minutos usando una fecha base para restar/sumar
-    const fechaBase = new Date();
-    
-    const dInicio = new Date(fechaBase);
-    dInicio.setHours(hInicio, mInicio - 30, sInicio); // 30 minutos antes
-
-    const dFin = new Date(fechaBase);
-    dFin.setHours(hFin, mFin + 30, sFin); // 30 minutos después
-
-    const formatoHora = (d: Date) => {
-      const hh = String(d.getHours()).padStart(2, '0');
-      const mm = String(d.getMinutes()).padStart(2, '0');
-      const ss = String(d.getSeconds()).padStart(2, '0');
-      return `${hh}:${mm}:${ss}`;
+  if (!horarioInicio || !horarioFin) {
+    return {
+      exito: false,
+      mensaje: 'Por favor completa los horarios de inicio y fin.'
     };
+  }
 
-    const inicioConMargen = formatoHora(dInicio);
-    const finConMargen = formatoHora(dFin);
+  // 1. Normalizar los horarios
+  const normalizarHora = (h: string) => {
+    const partes = h.split(':');
+    const horas = partes[0].padStart(2, '0');
+    const minutos = (partes[1] || '00').padStart(2, '0');
+    const segundos = (partes[2] || '00').padStart(2, '0');
 
-    // 4. Consultar si hay cruce en la misma sala respetando el margen de 30 mins
-    const { data: funcionesExistentes, error: errorBusqueda } = await this.supabase
+    return `${horas}:${minutos}:${segundos}`;
+  };
+
+  const inicioStr = normalizarHora(horarioInicio);
+  const finStr = normalizarHora(horarioFin);
+
+  // 2. Validar los horarios
+  const [hInicio, mInicio, sInicio] = inicioStr.split(':').map(Number);
+  const [hFin, mFin, sFin] = finStr.split(':').map(Number);
+
+  const totalSegundosInicio =
+    hInicio * 3600 + mInicio * 60 + sInicio;
+
+  const totalSegundosFin =
+    hFin * 3600 + mFin * 60 + sFin;
+
+  if (
+    hInicio > 23 || hFin > 23 ||
+    mInicio > 59 || mFin > 59 ||
+    sInicio > 59 || sFin > 59 ||
+    totalSegundosFin <= totalSegundosInicio
+  ) {
+    return {
+      exito: false,
+      mensaje: 'Los horarios ingresados no son válidos.'
+    };
+  }
+
+  // 3. Calcular el margen de 30 minutos
+  const minutosInicio = hInicio * 60 + mInicio;
+  const minutosFin = hFin * 60 + mFin;
+
+  const inicioConMargen = Math.max(0, minutosInicio - 30);
+  const finConMargen = Math.min(1439, minutosFin + 30);
+
+  const formatoHora = (minutos: number) => {
+    const horas = Math.floor(minutos / 60);
+    const mins = minutos % 60;
+
+    return `${String(horas).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+  };
+
+  // 4. Comprobar cruces en la misma sala y fecha
+  const { data: funcionesExistentes, error: errorBusqueda } =
+    await this.supabase
       .from('funciones')
       .select('*')
       .eq('sala_id', salaId)
-      .lt('horario_inicio', finConMargen)
-      .gt('horario_fin', inicioConMargen);
+      .eq('fecha', fecha)
+      .lt('horario_inicio', formatoHora(finConMargen))
+      .gt('horario_fin', formatoHora(inicioConMargen));
 
-    if (errorBusqueda) {
-      console.error('Error al validar funciones existentes:', errorBusqueda.message);
-      return { exito: false, mensaje: 'Error al validar la disponibilidad de la sala.' };
-    }
+  if (errorBusqueda) {
+    console.error(
+      'Error al validar funciones existentes:',
+      errorBusqueda.message
+    );
 
-    if (funcionesExistentes && funcionesExistentes.length > 0) {
-      return { 
-        exito: false, 
-        mensaje: 'La sala está ocupada o no respeta el margen mínimo de 30 minutos de diferencia con otra función.' 
-      };
-    }
+    return {
+      exito: false,
+      mensaje: 'Error al validar la disponibilidad de la sala.'
+    };
+  }
 
-    // 5. Insertar la función (guardamos en formato corto HH:mm:ss o HH:mm según prefieras)
-    const horarioInicioDB = inicioStr.substring(0, 5); // Ej: "09:19"
-    const horarioFinDB = finStr.substring(0, 5);       // Ej: "10:20"
+  if (funcionesExistentes && funcionesExistentes.length > 0) {
+    return {
+      exito: false,
+      mensaje: 'La sala está ocupada o no respeta el margen mínimo de 30 minutos.'
+    };
+  }
 
-    const { data: nuevaFuncion, error: errorFuncion } = await this.supabase
+  // 5. Crear la función incluyendo la fecha
+  const horarioInicioDB = inicioStr.substring(0, 5);
+  const horarioFinDB = finStr.substring(0, 5);
+
+  const { data: nuevaFuncion, error: errorFuncion } =
+    await this.supabase
       .from('funciones')
       .insert([
         {
           pelicula_id: peliculaId,
           sala_id: salaId,
+          fecha: fecha,
           horario_inicio: horarioInicioDB,
-          horario_fin: horarioFinDB
+          horario_fin: horarioFinDB,
+          formato: formato
         }
       ])
       .select()
       .single();
 
-    if (errorFuncion) {
-      console.error('Error al crear la función:', errorFuncion.message);
-      return { exito: false, mensaje: errorFuncion.message };
-    }
+  if (errorFuncion) {
+    console.error(
+      'Error al crear la función:',
+      errorFuncion.message
+    );
 
-    const funcionId = nuevaFuncion.id;
-    const filas = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T'];
-    const nuevasButacas = [];
-
-    for (const fila of filas) {
-      let tipoFila = 'normal';
-      if (fila === 'J' || fila === 'K') {
-        tipoFila = 'discapacitado';
-      } else if (fila === 'R' || fila === 'S' || fila === 'T') {
-        tipoFila = 'vip';
-      }
-
-      // Izquierdo (4)
-      for (let i = 1; i <= 4; i++) {
-        nuevasButacas.push({
-          funcion_id: funcionId,
-          fila: fila,
-          numero: i,
-          bloque: 'izquierdo',
-          tipo: tipoFila,
-          estado: 'libre'
-        });
-      }
-
-      // Central
-      const totalCentro = (tipoFila === 'discapacitado') ? 14 : 20; 
-      for (let i = 1; i <= totalCentro; i++) {
-        nuevasButacas.push({
-          funcion_id: funcionId,
-          fila: fila,
-          numero: i + 4,
-          bloque: 'central',
-          tipo: tipoFila,
-          estado: 'libre'
-        });
-      }
-
-      // Derecho (4)
-      for (let i = 1; i <= 4; i++) {
-        nuevasButacas.push({
-          funcion_id: funcionId,
-          fila: fila,
-          numero: i + 24,
-          bloque: 'derecho',
-          tipo: tipoFila,
-          estado: 'libre'
-        });
-      }
-    }
-
-    const { error: errorButacas } = await this.supabase.from('butacas').insert(nuevasButacas);
-    
-    if (errorButacas) {
-      console.error('Error al generar las butacas:', errorButacas.message);
-      return { exito: false, mensaje: 'Función creada, pero falló la generación de butacas.' };
-    }
-
-    return { exito: true, mensaje: '¡Función creada y butacas generadas con éxito!' };
+    return {
+      exito: false,
+      mensaje: errorFuncion.message
+    };
   }
+
+  // 6. Generar las butacas
+  const funcionId = nuevaFuncion.id;
+
+  const filas = [
+    'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J',
+    'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T'
+  ];
+
+  const nuevasButacas = [];
+
+  for (const fila of filas) {
+    let tipoFila = 'normal';
+
+    if (fila === 'J' || fila === 'K') {
+      tipoFila = 'discapacitado';
+    } else if (fila === 'R' || fila === 'S' || fila === 'T') {
+      tipoFila = 'vip';
+    }
+
+    // Bloque izquierdo
+    for (let i = 1; i <= 4; i++) {
+      nuevasButacas.push({
+        funcion_id: funcionId,
+        fila,
+        numero: i,
+        bloque: 'izquierdo',
+        tipo: tipoFila,
+        estado: 'libre'
+      });
+    }
+
+    // Bloque central
+    const totalCentro =
+      tipoFila === 'discapacitado' ? 14 : 20;
+
+    for (let i = 1; i <= totalCentro; i++) {
+      nuevasButacas.push({
+        funcion_id: funcionId,
+        fila,
+        numero: i + 4,
+        bloque: 'central',
+        tipo: tipoFila,
+        estado: 'libre'
+      });
+    }
+
+    // Bloque derecho
+    for (let i = 1; i <= 4; i++) {
+      nuevasButacas.push({
+        funcion_id: funcionId,
+        fila,
+        numero: i + 24,
+        bloque: 'derecho',
+        tipo: tipoFila,
+        estado: 'libre'
+      });
+    }
+  }
+
+  const { error: errorButacas } = await this.supabase
+    .from('butacas')
+    .insert(nuevasButacas);
+
+  if (errorButacas) {
+    console.error(
+      'Error al generar las butacas:',
+      errorButacas.message
+    );
+
+    return {
+      exito: false,
+      mensaje: 'Función creada, pero falló la generación de butacas.'
+    };
+  }
+
+  return {
+    exito: true,
+    mensaje: '¡Función creada y butacas generadas con éxito!'
+  };
+}
+
   // En tu butacas.service.ts o el servicio que uses para las películas
 async obtenerPeliculas() {
   const { data, error } = await this.supabase
@@ -327,19 +413,33 @@ async validarEntradaPorCodigo(codigoIngresado: string) {
 }
 async liberarButacas(idsButacas: number[]): Promise<boolean> {
   try {
-    // Dependiendo de tu tabla, actualizamos el estado de las butacas a libres/disponibles
+    if (!idsButacas || idsButacas.length === 0) {
+      return false;
+    }
+
     const { error } = await this.supabase
-      .from('butacas') // Nombre de tu tabla de butacas en Supabase
-      .update({ 
-        estado: 'disponible', // o 'libre' / ocupada: false (según tu diseño)
-        usuario_id: null      // por si guardas quién la tenía reservada
+      .from('butacas')
+      .update({
+        estado: 'libre',
+        usuario_id: null
       })
       .in('id', idsButacas);
 
     if (error) throw error;
+
+    // Actualizamos también las butacas en memoria
+    this.butacas.update(lista =>
+      lista.map(b =>
+        idsButacas.includes(b.id)
+          ? { ...b, estado: 'libre', usuario_id: null }
+          : b
+      )
+    );
+
     return true;
+
   } catch (error: any) {
-    console.error('❌ Error al liberar las butacas:', error.message);
+    console.error('Error al liberar las butacas:', error.message || error);
     return false;
   }
 }
@@ -382,4 +482,140 @@ async obtenerClasificacionPorFuncion(funcionId: number): Promise<string> {
     return '';
   }
 }
+
+async obtenerDisponibilidad(funcionId: number) {
+  const { data, error } = await this.supabase
+    .from('butacas')
+    .select('id, estado')
+    .eq('funcion_id', funcionId);
+
+  if (error) {
+    console.error('Error al consultar disponibilidad:', error);
+    throw error;
+  }
+
+  const total = data?.length ?? 0;
+  const libres = data?.filter(b => b.estado === 'libre').length ?? 0;
+
+  return {
+    total,
+    libres,
+    agotada: total > 0 && libres === 0
+  };
+}
+async cancelarEntrada(entradaId: number) {
+  const { data, error } = await this.supabase.rpc(
+    'cancelar_entrada',
+    {
+      p_entrada_id: entradaId
+    }
+  );
+
+  if (error) {
+    console.error('Error al cancelar entrada:', error);
+    throw error;
+  }
+
+  return data;
+}
+
+async aceptarOfertaListaEspera(ofertaId: number, codigoReserva: string) {
+  const { data, error } = await this.supabase.rpc(
+    'aceptar_oferta_lista_espera',
+    {
+      p_oferta_id: ofertaId,
+      p_codigo_qr: codigoReserva
+    }
+  );
+
+  if (error) {
+    console.error('Error al aceptar la oferta:', error);
+    throw error;
+  }
+
+  return data;
+}
+async vencerOfertasListaEspera() {
+  const { data, error } = await this.supabase.rpc(
+    'vencer_ofertas_lista_espera'
+  );
+
+  if (error) {
+    console.error('Error al vencer ofertas:', error);
+    throw error;
+  }
+
+  return data;
+}
+
+
+async obtenerPrecioPorFuncion(funcionId: number): Promise<{
+  precio: number;
+  esPreventaActiva: boolean;
+}> {
+  const { data: funcion, error: errorFuncion } = await this.supabase
+    .from('funciones')
+    .select('pelicula_id')
+    .eq('id', funcionId)
+    .single();
+
+  if (errorFuncion || !funcion) {
+    throw errorFuncion || new Error('No se encontró la función.');
+  }
+
+  const { data: pelicula, error: errorPelicula } = await this.supabase
+    .from('peliculas')
+    .select('precio, precio_preventa, es_preventa, fecha_estreno, fecha_reestreno')
+    .eq('id', funcion.pelicula_id)
+    .single();
+
+  if (errorPelicula || !pelicula) {
+    throw errorPelicula || new Error('No se encontró la película.');
+  }
+
+  const precioNormal = Number(pelicula.precio);
+  const precioPreventa = Number(pelicula.precio_preventa);
+
+  // Priorizar la fecha del reestreno
+  const fechaObjetivo =
+    pelicula.fecha_reestreno || pelicula.fecha_estreno;
+
+  let diasRestantes = -1;
+
+  if (fechaObjetivo) {
+    const hoy = new Date();
+    const hoyUTC = Date.UTC(
+      hoy.getFullYear(),
+      hoy.getMonth(),
+      hoy.getDate()
+    );
+
+    const estreno = new Date(`${fechaObjetivo}T00:00:00`);
+
+    const estrenoUTC = Date.UTC(
+      estreno.getFullYear(),
+      estreno.getMonth(),
+      estreno.getDate()
+    );
+
+    diasRestantes = Math.round(
+      (estrenoUTC - hoyUTC) / 86400000
+    );
+  }
+
+  const esPreventaActiva =
+    pelicula.es_preventa === true &&
+    diasRestantes >= 1 &&
+    diasRestantes <= 7 &&
+    precioPreventa > 0;
+
+  return {
+    precio: esPreventaActiva ? precioPreventa : precioNormal,
+    esPreventaActiva
+  };
+}
+
+
+
+
 }

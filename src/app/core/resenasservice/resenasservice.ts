@@ -12,29 +12,55 @@ export class Resenasservice {
   private supabase = inject(SupabaseService).client;
 
   // Obtener reseñas de una película y el promedio
-  async obtenerResenasDePelicula(peliculaId: number | string) {
-    const { data, error } = await this.supabase
-      .from('resenas')
-      .select('*') // O selecciona solo los campos que necesites, pero sin meter tablas relacionadas
-  .eq('pelicula_id', peliculaId)
-  .order('created_at', { ascending: false });
-    if (error) {
-      console.error('Error al obtener reseñas:', error.message);
-      return { resenas: [], promedio: 0, total: 0 };
-    }
+async obtenerResenasDePelicula(peliculaId: number | string) {
+  const { data, error } = await this.supabase
+    .from('resenas')
+    .select('*')
+    .eq('pelicula_id', peliculaId)
+    .order('created_at', { ascending: false });
 
-    const resenas = data as unknown as Resenasmodelo[];
-    const total = resenas.length;
-    
-    let promedio = 0;
-    if (total > 0) {
-      const suma = resenas.reduce((acc, curr) => acc + curr.estrellas, 0);
-      promedio = Number((suma / total).toFixed(1)); // Redondeado a un decimal (ej: 4.5)
-    }
-
-    return { resenas, promedio, total };
+  if (error) {
+    console.error('Error al obtener reseñas:', error.message);
+    return { resenas: [], promedio: 0, total: 0 };
   }
 
+  const idsUsuarios = [...new Set(
+    (data || []).map(r => r.usuario_id)
+  )];
+
+  const { data: usuarios, error: errorUsuarios } = await this.supabase
+    .from('usuarios')
+    .select('id, nombre, apellido')
+    .in('id', idsUsuarios);
+
+  if (errorUsuarios) {
+    console.error('Error al obtener usuarios:', errorUsuarios.message);
+  }
+
+  const resenas = (data || []).map(resena => {
+    const usuario = usuarios?.find(
+      u => u.id === resena.usuario_id
+    );
+
+    return {
+      ...resena,
+      usuarios: {
+        nombre: usuario?.nombre || 'Usuario',
+        apellido: usuario?.apellido || ''
+      }
+    };
+  }) as unknown as Resenasmodelo[];
+
+  const total = resenas.length;
+
+  const promedio = total > 0
+    ? Number((
+        resenas.reduce((acc, curr) => acc + curr.estrellas, 0) / total
+      ).toFixed(1))
+    : 0;
+
+  return { resenas, promedio, total };
+}
   // Guardar una nueva reseña
   async agregarResena(peliculaId: number | string, estrellas: number, comentario: string) {
     const { data: { user } } = await this.supabase.auth.getUser();

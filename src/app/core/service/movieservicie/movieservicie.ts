@@ -21,7 +21,9 @@ export class Movieservicie {
       clasificacion : "+18",
       fecha_estreno : "2026-10-06",
       es_preventa : false,
-      precio_preventa : 7.00
+      precio_preventa : 7.00,
+      sinopsis : "",
+      fecha_reestreno : null
     }
   ]
   private peliculasSignal = signal<movieinterface[]>(this.initialpeliculas);
@@ -199,4 +201,39 @@ export class Movieservicie {
     console.log(`🎬 Película con ID ${id} actualizada correctamente`);
     return true;
   }
+  async cancelarFuncion(funcionId: number): Promise<{
+  exito: boolean;
+  mensaje: string;
+  entradas_canceladas?: number;
+}> {
+  try {
+    const { data, error } = await this.Ssupabaseservice
+      .rpc('cancelar_funcion', {
+        p_funcion_id: funcionId
+      });
+
+    if (error) {
+      console.error('Error al cancelar la función:', error.message);
+
+      return {
+        exito: false,
+        mensaje: error.message
+      };
+    }
+
+    return {
+      exito: data?.exito === true,
+      mensaje: data?.mensaje || 'Operación finalizada',
+      entradas_canceladas: data?.entradas_canceladas
+    };
+
+  } catch (error: any) {
+    console.error('Error inesperado:', error);
+
+    return {
+      exito: false,
+      mensaje: error.message || 'Error inesperado al cancelar la función'
+    };
+  }
+}
 }
